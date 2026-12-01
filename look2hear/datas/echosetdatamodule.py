@@ -172,6 +172,22 @@ class MP3DDataset(Dataset):
                             remaining = [i for i in range(len(pool_indices)) if i not in set(grid_idx)]
                             grid_idx = sorted(grid_idx + remaining[:self.subset_fixed_samples - len(grid_idx)])
                         selected_indices = [pool_indices[i] for i in grid_idx]
+                    elif self.subset_mode in ["stratified_quintiles", "stratified"]:
+                        # Échantillonnage stratifié : N/5 paires tirées aléatoirement dans chacun des 5 quintiles
+                        rng = np.random.RandomState(self.subset_seed)
+                        n_bins = 5
+                        per_bin = self.subset_fixed_samples // n_bins
+                        rem = self.subset_fixed_samples % n_bins
+                        selected_indices = []
+                        n_pool = len(pool_indices)
+                        for b in range(n_bins):
+                            b_start = int(n_pool * b / n_bins)
+                            b_end = int(n_pool * (b + 1) / n_bins)
+                            bin_pool = pool_indices[b_start:b_end]
+                            k = min(len(bin_pool), per_bin + (1 if b < rem else 0))
+                            chosen = rng.choice(bin_pool, size=k, replace=False)
+                            selected_indices.extend(chosen.tolist())
+                        selected_indices = sorted(selected_indices)
                     else:
                         rng = np.random.RandomState(self.subset_seed)
                         selected_indices = sorted(rng.choice(pool_indices, size=self.subset_fixed_samples, replace=False))
