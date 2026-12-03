@@ -6,9 +6,9 @@ __pycache__/
 # Checkpoints and models
 Experiments/
 trained_models/
-*.ckpt
-*.pt
-*.pth
+# *.ckpt
+# *.pt
+# *.pth
 
 # Large logs and wandb archives
 logs/
