@@ -6,6 +6,7 @@ __pycache__/
 # Checkpoints and models
 Experiments/
 # trained_models/
+trained_models_old/
 # *.ckpt
 # *.pt
 # *.pth
