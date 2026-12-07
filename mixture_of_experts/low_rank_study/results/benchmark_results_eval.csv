@@ -1,0 +1,4 @@
+model_family,scope,rank_or_rho,params_total,params_pct_baseline,macs_3s,peak_vram_mb,best_val_sisdri,test_sisdri,test_snri
+small,sep_and_mask,r=64 (ep=55),658092,80.07,16076428672,0.0,12.4726,11.9665,12.4017
+small,sep_and_mask,r=48 (ep=54),592556,72.09,13251040640,0.0,12.8167,12.2496,12.6722
+mid,sep_and_mask,r=48 (ep=33),281964,94.51,5303855808,0.0,9.9967,9.5364,10.199
