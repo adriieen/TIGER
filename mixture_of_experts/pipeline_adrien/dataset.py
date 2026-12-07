@@ -45,8 +45,9 @@ def compute_train_thresholds(
     train_mix_json: Path,
     train_parquet: Path,
     f0_col: str = "dist_F0semitoneFrom27.5Hz_sma3nz_amean",
+    num_experts: int = 5,
 ) -> dict:
-    """Compute exact 5-quintile boundaries and representative bin centers from the training set."""
+    """Compute exact K-quantile boundaries and representative bin centers from the training set."""
     with open(train_mix_json, "r") as f:
         train_mix = json.load(f)
 
@@ -59,10 +60,11 @@ def compute_train_thresholds(
     vals = df_p.loc[[i for i in train_ids if i in df_p.index], f0_col].values
     vals = np.sort(vals[np.isfinite(vals)])
 
-    thresholds = [float(q) for q in np.quantile(vals, [0.2, 0.4, 0.6, 0.8])]
-    # Empirical medians inside each train quintile serve as clean centers for the RBF/Laplace softmax
+    q_points = np.linspace(0.0, 1.0, num_experts + 1)[1:-1]
+    thresholds = [float(q) for q in np.quantile(vals, q_points)]
+    # Empirical medians inside each train bin serve as clean centers for the RBF/Laplace softmax
     labels = np.digitize(vals, thresholds)
-    centers = [float(np.median(vals[labels == k])) for k in range(5)]
+    centers = [float(np.median(vals[labels == k])) for k in range(num_experts)]
 
     return {
         "feature": f0_col,

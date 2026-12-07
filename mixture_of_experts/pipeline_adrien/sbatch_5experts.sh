@@ -1,0 +1,56 @@
+#!/bin/bash
+#SBATCH --job-name=moe-5experts
+#SBATCH --account=pause
+#SBATCH --partition=gpu
+#SBATCH --qos=gpu_8h
+#SBATCH --gpus=rtx3090:1
+#SBATCH --cpus-per-task=6
+#SBATCH --mem=32G
+#SBATCH --time=08:00:00
+#SBATCH --output=/idiap/home/adubois/project_ma1/TIGER/logs/%x_%j.out
+#SBATCH --error=/idiap/home/adubois/project_ma1/TIGER/logs/%x_%j.err
+
+# Pour passer en multi-GPU sur un nœud Idiap (ex: 2 ou 4 GPUs), change simplement :
+#   #SBATCH --gpus=rtx3090:2  (ou :4)
+set -eo pipefail
+
+BASE_DIR="/idiap/home/adubois/project_ma1/TIGER/mixture_of_experts/pipeline_adrien"
+cd "${BASE_DIR}"
+mkdir -p /idiap/home/adubois/project_ma1/TIGER/logs
+
+ENV_BIN="/idiap/temp/adubois/miniconda3/envs/tiger/bin"
+PYTHON="${ENV_BIN}/python"
+TORCHRUN="${ENV_BIN}/torchrun"
+
+NB_EXPERTS="${NB_EXPERTS:-5}"
+INIT_CKPT="/idiap/home/adubois/project_ma1/TIGER/trained_models/TIGER-EchoSet_cleaned_small-tiny-500ep/epoch=490.ckpt"
+SAVE_DIR="${BASE_DIR}/checkpoints/moe_tiny_${NB_EXPERTS}experts_from_490ep"
+
+NGPUS=$(nvidia-smi -L 2>/dev/null | wc -l || echo 1)
+echo "=========================================================="
+echo "Joint_MoE_TIGER (${NB_EXPERTS} experts) on $(hostname) | GPUs=${NGPUS} | $(date)"
+echo "Init ckpt : ${INIT_CKPT}"
+echo "Save dir  : ${SAVE_DIR}"
+echo "=========================================================="
+
+COMMON_ARGS=(
+    --nb_experts "${NB_EXPERTS}"
+    --expert_init_ckpt "${INIT_CKPT}"
+    --save_dir "${SAVE_DIR}"
+    --epochs 100
+    --batch_size 2
+    --segment 3.0
+    --num_workers 4
+    --lambda_cls 3.0
+    --temperature 1.0
+    --lr_router 2e-3
+    --lr_experts 2e-4
+    --patience 8
+    --early_stop_patience 50
+)
+
+if [[ "${NGPUS}" -gt 1 ]]; then
+    "${TORCHRUN}" --standalone --nproc_per_node="${NGPUS}" train_ddp.py "${COMMON_ARGS[@]}"
+else
+    "${PYTHON}" train_ddp.py "${COMMON_ARGS[@]}"
+fi
