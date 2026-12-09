@@ -1,0 +1,13 @@
+    --nb_experts 2
+    --expert_init_ckpt /idiap/home/adubois/project_ma1/TIGER/mixture_of_experts/pipeline_adrien/pretrained_init/baseline_tiny_epoch490.ckpt
+    --save_dir /idiap/home/adubois/project_ma1/TIGER/mixture_of_experts/pipeline_adrien/checkpoints/2_experts_v1/moe_tiny_2experts_from_490ep
+    --epochs 100
+    --batch_size 4
+    --segment 3.0
+    --num_workers 6
+    --lambda_cls 3.0
+    --temperature 1.0
+    --lr_router 2e-3
+    --lr_experts 2e-4
+    --patience 8
+    --early_stop_patience 50

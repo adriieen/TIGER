@@ -123,12 +123,14 @@ class MoEEchoSetDataset(Dataset):
         segment: float = 3.0,
         is_train: bool = True,
         min_active_rms_db: float = -20.0,
+        crop_mode: str = "center",
     ):
         self.records = records
         self.sample_rate = sample_rate
         self.seg_len = int(round(segment * sample_rate)) if segment is not None else None
         self.is_train = is_train
         self.rms_ratio_thresh = 10.0 ** (min_active_rms_db / 20.0)
+        self.crop_mode = crop_mode
 
     def __len__(self) -> int:
         return len(self.records)
@@ -161,6 +163,33 @@ class MoEEchoSetDataset(Dataset):
                 best_start = start
         return best_start
 
+    @staticmethod
+    def _pick_deterministic_active_start(s1: np.ndarray, s2: np.ndarray, seg_len: int, hop: int = 1600) -> int:
+        """Deterministically pick window maximizing min relative RMS of both speakers."""
+        total_len = len(s1)
+        if total_len <= seg_len:
+            return 0
+        rms1_full = float(np.sqrt(np.mean(s1 ** 2) + 1e-12))
+        rms2_full = float(np.sqrt(np.mean(s2 ** 2) + 1e-12))
+        cs1 = np.concatenate(([0.0], np.cumsum(s1.astype(np.float64) ** 2)))
+        cs2 = np.concatenate(([0.0], np.cumsum(s2.astype(np.float64) ** 2)))
+
+        starts = list(range(0, total_len - seg_len + 1, hop))
+        if starts[-1] != total_len - seg_len:
+            starts.append(total_len - seg_len)
+
+        best_start = (total_len - seg_len) // 2
+        best_score = -1.0
+        for st in starts:
+            ed = st + seg_len
+            r1 = float(np.sqrt((cs1[ed] - cs1[st]) / seg_len + 1e-12)) / rms1_full
+            r2 = float(np.sqrt((cs2[ed] - cs2[st]) / seg_len + 1e-12)) / rms2_full
+            score = min(r1, r2)
+            if score > best_score:
+                best_score = score
+                best_start = st
+        return best_start
+
     def __getitem__(self, idx: int):
         rec = self.records[idx]
         mix = self._read_mono(rec["mix_path"])
@@ -178,6 +207,8 @@ class MoEEchoSetDataset(Dataset):
             elif L > C:
                 if self.is_train:
                     start = self._pick_active_start(s1, s2, L)
+                elif self.crop_mode == "active":
+                    start = self._pick_deterministic_active_start(s1, s2, C)
                 else:
                     start = (L - C) // 2
                 mix = mix[start : start + C]

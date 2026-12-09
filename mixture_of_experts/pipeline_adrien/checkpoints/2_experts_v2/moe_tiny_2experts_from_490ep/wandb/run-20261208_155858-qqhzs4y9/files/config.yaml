@@ -1,0 +1,185 @@
+_wandb:
+    value:
+        cli_version: 0.30.0
+        e:
+            6rbddn92vpij9px0da9yd34zvzcos1qq:
+                args:
+                    - --nb_experts
+                    - "2"
+                    - --expert_init_ckpt
+                    - /idiap/home/adubois/project_ma1/TIGER/trained_models/TIGER-EchoSet_cleaned_small-tiny-500ep/epoch=490.ckpt
+                    - --save_dir
+                    - /idiap/home/adubois/project_ma1/TIGER/mixture_of_experts/pipeline_adrien/checkpoints/2_experts_v2/moe_tiny_2experts_from_490ep
+                    - --epochs
+                    - "100"
+                    - --batch_size
+                    - "4"
+                    - --segment
+                    - "3.0"
+                    - --num_workers
+                    - "6"
+                    - --lambda_cls
+                    - "3.0"
+                    - --temperature
+                    - "1.0"
+                    - --lr_router
+                    - "2e-3"
+                    - --lr_experts
+                    - "1e-4"
+                    - --patience
+                    - "20"
+                    - --early_stop_patience
+                    - "50"
+                codePath: mixture_of_experts/pipeline_adrien/train_ddp.py
+                codePathLocal: train_ddp.py
+                cpu_count: 44
+                cpu_count_logical: 44
+                cudaVersion: "13.4"
+                disk:
+                    /:
+                        total: "162037379072"
+                        used: "333606912"
+                email: adrien.ja.dubois@gmail.com
+                executable: /idiap/temp/adubois/miniconda3/envs/tiger/bin/python3.10
+                git:
+                    commit: 44cd9e8c217052b910ff9eac77db381fa806c8ff
+                    remote: git@github.com:adriieen/TIGER.git
+                gpu: NVIDIA GeForce RTX 3090
+                gpu_count: 4
+                gpu_nvidia:
+                    - architecture: Ampere
+                      cudaCores: 10496
+                      memoryTotal: "25769803776"
+                      name: NVIDIA GeForce RTX 3090
+                      uuid: GPU-5c6244da-b441-7ef5-a899-d2278a473ba9
+                    - architecture: Ampere
+                      cudaCores: 10496
+                      memoryTotal: "25769803776"
+                      name: NVIDIA GeForce RTX 3090
+                      uuid: GPU-874fc1f4-648b-4fc6-dcaa-39b7a164261c
+                    - architecture: Ampere
+                      cudaCores: 10496
+                      memoryTotal: "25769803776"
+                      name: NVIDIA GeForce RTX 3090
+                      uuid: GPU-85570e64-a3b2-65a0-4b45-7e87458e48cd
+                    - architecture: Ampere
+                      cudaCores: 10496
+                      memoryTotal: "25769803776"
+                      name: NVIDIA GeForce RTX 3090
+                      uuid: GPU-501a8b76-8a1f-2179-a369-89b7266a5942
+                host: hgni02
+                memory:
+                    total: "810186878976"
+                os: Linux-6.12.0-211.69.1.el10_2.0.1.x86_64-x86_64-with-glibc2.39
+                program: /remote/idiap.svm/home.active/adubois/project_ma1/TIGER/mixture_of_experts/pipeline_adrien/train_ddp.py
+                python: CPython 3.10.21
+                root: /idiap/home/adubois/project_ma1/TIGER/mixture_of_experts/pipeline_adrien/checkpoints/2_experts_v2/moe_tiny_2experts_from_490ep
+                slurm:
+                    cluster_name: catogne
+                    conf: /var/spool/slurmd/conf-cache/slurm.conf
+                    cpus_on_node: "8"
+                    cpus_per_task: "8"
+                    gpus: rtx3090:4
+                    gpus_on_node: "4"
+                    gtids: "0"
+                    job_account: pause
+                    job_cpus_per_node: "8"
+                    job_end_time: "1796785052"
+                    job_exclusive: "NO"
+                    job_gid: "666"
+                    job_gpus: 2,5,6,7
+                    job_id: "3905479"
+                    job_name: moe-2experts-v2
+                    job_nodelist: hgni02
+                    job_num_nodes: "1"
+                    job_oversubscribe: "NO"
+                    job_partition: gpu
+                    job_qos: gpu_48h
+                    job_sluid: sE3NM9B15K1000
+                    job_start_time: "1796741852"
+                    job_uid: "2242"
+                    job_user: adubois
+                    jobid: "3905479"
+                    mem_per_node: "32768"
+                    nnodes: "1"
+                    nodelist: hgni02
+                    oom_kill_step: "0"
+                    prio_process: "0"
+                    step_id: "-5"
+                    stepid: "-5"
+                    submit_dir: /remote/idiap.svm/home.active/adubois/project_ma1
+                    submit_host: vws173
+                    task_pid: "911686"
+                    tasks_per_node: "1"
+                    topology_addr: hgni02
+                    topology_addr_pattern: node
+                    tres_per_task: cpu=8
+                startedAt: "2026-12-08T14:58:58.545766Z"
+                writerId: 6rbddn92vpij9px0da9yd34zvzcos1qq
+        m: []
+        python_version: 3.10.21
+        t:
+            "1":
+                - 1
+                - 5
+                - 9
+                - 11
+                - 49
+                - 53
+                - 103
+            "2":
+                - 1
+                - 5
+                - 9
+                - 11
+                - 49
+                - 53
+                - 103
+            "3":
+                - 2
+                - 13
+                - 16
+                - 61
+            "4": 3.10.21
+            "5": 0.30.0
+            "6": 4.47.1
+            "12": 0.30.0
+            "13": linux-x86_64
+batch_size:
+    value: 4
+data_root:
+    value: /idiap/home/adubois/project_ma1/TIGER/DataPreProcess/EchoSet_cleaned_small
+early_stop_patience:
+    value: 50
+epochs:
+    value: 100
+expert_init_ckpt:
+    value: /idiap/home/adubois/project_ma1/TIGER/trained_models/TIGER-EchoSet_cleaned_small-tiny-500ep/epoch=490.ckpt
+grad_clip:
+    value: 5
+lambda_cls:
+    value: 3
+lr_experts:
+    value: 0.0001
+lr_router:
+    value: 0.002
+nb_experts:
+    value: 2
+no_wandb:
+    value: false
+num_workers:
+    value: 6
+parquet_root:
+    value: /idiap/temp/adubois/EchoSet_cleaned_small
+patience:
+    value: 20
+save_dir:
+    value: /idiap/home/adubois/project_ma1/TIGER/mixture_of_experts/pipeline_adrien/checkpoints/2_experts_v2/moe_tiny_2experts_from_490ep
+segment:
+    value: 3
+temperature:
+    value: 1
+wandb_name:
+    value: null
+wandb_project:
+    value: TIGER-MoE-Adrien

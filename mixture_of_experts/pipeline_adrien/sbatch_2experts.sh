@@ -1,12 +1,11 @@
 #!/bin/bash
-#SBATCH --job-name=moe-2experts
+#SBATCH --job-name=moe-2experts-v3
 #SBATCH --account=pause
 #SBATCH --partition=gpu
-#SBATCH --qos=gpu_8h
-#SBATCH --gpus=rtx3090:1
-#SBATCH --cpus-per-task=6
+#SBATCH --gpus=rtx3090:4
+#SBATCH --cpus-per-task=8
 #SBATCH --mem=32G
-#SBATCH --time=08:00:00
+#SBATCH --time=12:00:00
 #SBATCH --output=/idiap/home/adubois/project_ma1/TIGER/logs/%x_%j.out
 #SBATCH --error=/idiap/home/adubois/project_ma1/TIGER/logs/%x_%j.err
 
@@ -25,7 +24,7 @@ TORCHRUN="${ENV_BIN}/torchrun"
 
 NB_EXPERTS="${NB_EXPERTS:-2}"
 INIT_CKPT="/idiap/home/adubois/project_ma1/TIGER/trained_models/TIGER-EchoSet_cleaned_small-tiny-500ep/epoch=490.ckpt"
-SAVE_DIR="${BASE_DIR}/checkpoints/moe_tiny_${NB_EXPERTS}experts_from_490ep"
+SAVE_DIR="${BASE_DIR}/checkpoints/2_experts_v3/moe_tiny_${NB_EXPERTS}experts_from_490ep"
 
 NGPUS=$(nvidia-smi -L 2>/dev/null | wc -l || echo 1)
 echo "=========================================================="
@@ -41,14 +40,22 @@ COMMON_ARGS=(
     --epochs 100
     --batch_size 4
     --segment 3.0
-    --num_workers 4
-    --lambda_cls 3.0
+    --num_workers 6
+    --lambda_cls 2.0
     --temperature 1.0
     --lr_router 2e-3
-    --lr_experts 2e-4
-    --patience 8
+    --lr_experts 4e-5
+    --patience 25
     --early_stop_patience 50
 )
+
+mkdir -p "${SAVE_DIR}"
+{
+    echo "# Job: ${SLURM_JOB_ID:-local} | Host: $(hostname) | GPUs: ${NGPUS} | Date: $(date)"
+    for ((i=0; i<${#COMMON_ARGS[@]}; i+=2)); do
+        echo "    ${COMMON_ARGS[i]} ${COMMON_ARGS[i+1]}"
+    done
+} > "${SAVE_DIR}/training_config.txt"
 
 if [[ "${NGPUS}" -gt 1 ]]; then
     "${TORCHRUN}" --standalone --nproc_per_node="${NGPUS}" train_ddp.py "${COMMON_ARGS[@]}"

@@ -129,6 +129,7 @@ def main():
     parser.add_argument("--epochs", type=int, default=100)
     parser.add_argument("--batch_size", type=int, default=2, help="Per-GPU batch size (eff = batch_size * world_size)")
     parser.add_argument("--segment", type=float, default=3.0)
+    parser.add_argument("--val_crop_mode", type=str, default="active", choices=["active", "center"])
     parser.add_argument("--num_workers", type=int, default=4)
     parser.add_argument("--patience", type=int, default=8)
     parser.add_argument("--early_stop_patience", type=int, default=20)
@@ -138,6 +139,9 @@ def main():
     parser.add_argument("--lr_router", type=float, default=1e-3)
     parser.add_argument("--lr_experts", type=float, default=2e-4)
     parser.add_argument("--grad_clip", type=float, default=5.0)
+    parser.add_argument("--wandb_project", type=str, default="TIGER-MoE-Adrien")
+    parser.add_argument("--wandb_name", type=str, default=None)
+    parser.add_argument("--no_wandb", action="store_true", help="Disable Weights & Biases logging")
     args = parser.parse_args()
 
     rank, local_rank, world_size = setup_distributed()
@@ -157,6 +161,21 @@ def main():
             dist.destroy_process_group()
         return
 
+    wandb_run = None
+    if is_main and not args.no_wandb:
+        try:
+            import wandb
+            wandb_run = wandb.init(
+                project=args.wandb_project,
+                name=args.wandb_name or save_dir.name,
+                config=vars(args),
+                dir=str(save_dir),
+                resume="allow",
+            )
+        except Exception as e:
+            print(f"[W&B Warning] Failed to initialize wandb ({e}); continuing without W&B.")
+            wandb_run = None
+
     # 1. Thresholds & Datasets
     data_root = Path(args.data_root)
     parq_root = Path(args.parquet_root)
@@ -169,7 +188,7 @@ def main():
         print(f"[Data] Thresholds (st): {[round(x, 2) for x in thresholds]} | Centers (st): {[round(x, 2) for x in centers]}")
 
     train_ds = MoEEchoSetDataset(load_split_records(data_root / "train", parq_root / "egemaps_summary_train.parquet", thresholds, f0_col), 16000, args.segment, is_train=True)
-    val_ds = MoEEchoSetDataset(load_split_records(data_root / "val", parq_root / "egemaps_summary_val.parquet", thresholds, f0_col), 16000, segment=3.0, is_train=False)
+    val_ds = MoEEchoSetDataset(load_split_records(data_root / "val", parq_root / "egemaps_summary_val.parquet", thresholds, f0_col), 16000, segment=3.0, is_train=False, crop_mode=args.val_crop_mode)
     test_ds = MoEEchoSetDataset(load_split_records(data_root / "test", parq_root / "egemaps_summary_test.parquet", thresholds, f0_col), 16000, segment=None, is_train=False)
 
     train_sampler = DistributedSampler(train_ds, num_replicas=world_size, rank=rank, shuffle=True) if dist.is_initialized() else None
@@ -310,6 +329,23 @@ def main():
                     round(val_metrics["route_acc"], 2),
                     round(dt, 1),
                 ])
+            if wandb_run is not None:
+                wandb_run.log(
+                    {
+                        "epoch": epoch,
+                        "lr/router": optimizer.param_groups[0]["lr"],
+                        "lr/experts": optimizer.param_groups[1]["lr"],
+                        "train/loss_tot": avg_tot,
+                        "train/loss_sep": avg_sep,
+                        "train/loss_cls": avg_cls,
+                        "val/sisdri": val_sisdri,
+                        "val/best_sisdri": best_val_sisdri,
+                        "val/df0_mae": val_metrics["df0_mae"],
+                        "val/route_acc": val_metrics["route_acc"],
+                        "time/epoch_s": dt,
+                    },
+                    step=epoch,
+                )
             tmp_last = save_dir / "last.tmp.pt"
             torch.save({
                 "epoch": epoch,
@@ -343,6 +379,15 @@ def main():
             f"Test MAE={test_metrics['df0_mae']:.2f} st | Test Route Acc={test_metrics['route_acc']:.1f}%"
         )
         (save_dir / "done.flag").write_text("done\n")
+        if wandb_run is not None:
+            wandb_run.log(
+                {
+                    "test/sisdri": test_metrics["sisdri"],
+                    "test/df0_mae": test_metrics["df0_mae"],
+                    "test/route_acc": test_metrics["route_acc"],
+                }
+            )
+            wandb_run.finish()
 
     if dist.is_initialized():
         dist.destroy_process_group()
