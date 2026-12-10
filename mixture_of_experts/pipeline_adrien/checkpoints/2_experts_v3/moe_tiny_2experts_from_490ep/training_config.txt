@@ -1,0 +1,14 @@
+# Job: 3906530 | Host: hgni02 | GPUs: 4 | Date: Wed  9 Dec 19:36:43 CET 2026
+    --nb_experts 2
+    --expert_init_ckpt /idiap/home/adubois/project_ma1/TIGER/trained_models/TIGER-EchoSet_cleaned_small-tiny-500ep/epoch=490.ckpt
+    --save_dir /idiap/home/adubois/project_ma1/TIGER/mixture_of_experts/pipeline_adrien/checkpoints/2_experts_v3/moe_tiny_2experts_from_490ep
+    --epochs 100
+    --batch_size 4
+    --segment 3.0
+    --num_workers 6
+    --lambda_cls 2.0
+    --temperature 1.0
+    --lr_router 2e-3
+    --lr_experts 4e-5
+    --patience 25
+    --early_stop_patience 50
