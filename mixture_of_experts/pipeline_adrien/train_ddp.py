@@ -118,12 +118,27 @@ def load_pretrained_into_experts(model: Joint_MoE_TIGER, ckpt_path: Path, is_mai
         print(f"[Init] Loaded pretrained weights into all {len(model.experts)} experts from {ckpt_path}")
 
 
+def load_pretrained_router(model: Joint_MoE_TIGER, ckpt_path: Path, is_main: bool) -> None:
+    """Initialize `model.router` from a standalone pretrained DeltaF0Router checkpoint."""
+    pkg = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+    state_dict = pkg.get("state_dict", pkg) if isinstance(pkg, dict) else pkg.state_dict()
+    clean_sd = {
+        (k[len("router."):] if k.startswith("router.") else k): v
+        for k, v in state_dict.items()
+    }
+    model.router.load_state_dict(clean_sd, strict=True)
+    if is_main:
+        print(f"[Init] Loaded pretrained router weights from {ckpt_path}")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Multi-GPU DDP training for Joint_MoE_TIGER")
     parser.add_argument("--data_root", type=str, default="/idiap/home/adubois/project_ma1/TIGER/DataPreProcess/EchoSet_cleaned_small")
     parser.add_argument("--parquet_root", type=str, default="/idiap/temp/adubois/EchoSet_cleaned_small")
     parser.add_argument("--save_dir", type=str, default=str(MOE_ROOT / "checkpoints" / "moe_tiny_ddp"))
-    parser.add_argument("--expert_init_ckpt", type=str, default=None, help="Optional pretrained TIGER checkpoint to initialize the 5 experts")
+    parser.add_argument("--expert_init_ckpt", type=str, default=None, help="Optional pretrained TIGER checkpoint to initialize the experts")
+    parser.add_argument("--router_init_ckpt", type=str, default=None, help="Optional pretrained DeltaF0Router checkpoint to initialize the router")
+    parser.add_argument("--freeze_router", action="store_true", help="Freeze router weights and keep router in eval mode (auto-enabled if lr_router == 0)")
 
     parser.add_argument("--nb_experts", type=int, default=5, help="Number of MoE experts (e.g. 2 or 5)")
     parser.add_argument("--epochs", type=int, default=100)
@@ -200,24 +215,37 @@ def main():
     test_loader = DataLoader(test_ds, batch_size=1, shuffle=False, sampler=test_sampler, num_workers=args.num_workers, pin_memory=True)
 
     # 2. Model & DDP Wrapper
+    freeze_router = bool(args.freeze_router or args.lr_router <= 0.0)
     model = Joint_MoE_TIGER(
         centers_semitones=centers,
         thresholds_semitones=thresholds,
         temperature=args.temperature,
         num_experts=args.nb_experts,
+        freeze_router=freeze_router,
     )
     if args.expert_init_ckpt:
         load_pretrained_into_experts(model, Path(args.expert_init_ckpt), is_main=is_main)
+    if args.router_init_ckpt:
+        load_pretrained_router(model, Path(args.router_init_ckpt), is_main=is_main)
+    if freeze_router:
+        model.set_router_frozen(True)
+        if is_main:
+            print("[Router] Frozen (requires_grad=False, eval mode, lr_router=0.0)")
     model = model.to(device)
 
     ddp_model = DDP(model, device_ids=[local_rank], output_device=local_rank, find_unused_parameters=True) if dist.is_initialized() else model
     model_raw = ddp_model.module if isinstance(ddp_model, DDP) else ddp_model
 
     # 3. Optimizer, Scheduler & Losses
-    optimizer = torch.optim.AdamW([
-        {"params": model_raw.router.parameters(), "lr": args.lr_router},
-        {"params": model_raw.experts.parameters(), "lr": args.lr_experts},
-    ], weight_decay=1e-4)
+    if freeze_router:
+        optimizer = torch.optim.AdamW([
+            {"params": model_raw.experts.parameters(), "lr": args.lr_experts},
+        ], weight_decay=1e-4)
+    else:
+        optimizer = torch.optim.AdamW([
+            {"params": model_raw.router.parameters(), "lr": args.lr_router},
+            {"params": model_raw.experts.parameters(), "lr": args.lr_experts},
+        ], weight_decay=1e-4)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="max", factor=0.5, patience=args.patience)
     pit_wrapper = PITLossWrapper(pairwise_neg_sisdr, pit_from="pw_mtx", threshold_byloss=False).to(device)
     use_amp = (device.type == "cuda")
@@ -264,7 +292,7 @@ def main():
 
                 L_separator = (probs * expert_losses).sum(dim=1).mean()
                 L_classifier = F.smooth_l1_loss(pred_df0, true_df0)
-                loss = L_separator + args.lambda_cls * L_classifier
+                loss = L_separator if freeze_router else (L_separator + args.lambda_cls * L_classifier)
 
             loss.backward()
             torch.nn.utils.clip_grad_norm_(ddp_model.parameters(), args.grad_clip)
@@ -317,10 +345,12 @@ def main():
                         "train_loss_tot", "train_loss_sep", "train_loss_cls",
                         "val_sisdri", "val_df0_mae", "val_route_acc", "epoch_time_s",
                     ])
+                cur_lr_router = 0.0 if freeze_router else optimizer.param_groups[0]["lr"]
+                cur_lr_experts = optimizer.param_groups[0]["lr"] if freeze_router else optimizer.param_groups[1]["lr"]
                 w.writerow([
                     epoch,
-                    optimizer.param_groups[0]["lr"],
-                    optimizer.param_groups[1]["lr"],
+                    cur_lr_router,
+                    cur_lr_experts,
                     round(avg_tot, 6),
                     round(avg_sep, 6),
                     round(avg_cls, 6),
@@ -333,8 +363,8 @@ def main():
                 wandb_run.log(
                     {
                         "epoch": epoch,
-                        "lr/router": optimizer.param_groups[0]["lr"],
-                        "lr/experts": optimizer.param_groups[1]["lr"],
+                        "lr/router": cur_lr_router,
+                        "lr/experts": cur_lr_experts,
                         "train/loss_tot": avg_tot,
                         "train/loss_sep": avg_sep,
                         "train/loss_cls": avg_cls,

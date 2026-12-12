@@ -40,9 +40,11 @@ class Joint_MoE_TIGER(nn.Module):
         router_channels: tuple = (8, 16, 32, 64),
         router_dropout: float = 0.1,
         num_experts: int = 5,
+        freeze_router: bool = False,
     ):
         super().__init__()
         self.num_experts = num_experts
+        self.freeze_router = freeze_router
 
         # Thresholds, centers & temperature are stored directly inside self.router
         self.router = DeltaF0Router(
@@ -71,7 +73,22 @@ class Joint_MoE_TIGER(nn.Module):
             for _ in range(num_experts)
         ])
 
+        if self.freeze_router:
+            self.set_router_frozen(True)
 
+    def set_router_frozen(self, frozen: bool = True) -> None:
+        """Freeze or unfreeze router weights and keep router in eval mode when frozen."""
+        self.freeze_router = frozen
+        for p in self.router.parameters():
+            p.requires_grad = not frozen
+        if frozen:
+            self.router.eval()
+
+    def train(self, mode: bool = True):
+        super().train(mode)
+        if self.freeze_router:
+            self.router.eval()
+        return self
 
     def forward(self, mix: torch.Tensor):
         """
@@ -84,7 +101,11 @@ class Joint_MoE_TIGER(nn.Module):
         """
 
         # pitch diff, probabilities, routed expert index from router
-        pred_df0, probs, predicted_expert = self.router.route(mix)
+        if self.freeze_router:
+            with torch.no_grad():
+                pred_df0, probs, predicted_expert = self.router.route(mix)
+        else:
+            pred_df0, probs, predicted_expert = self.router.route(mix)
 
         # run all experts
         estimated_sources_list = [expert(mix) for expert in self.experts]
