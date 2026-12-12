@@ -44,7 +44,9 @@ ROUTER_ARGS=(
     --epochs 60
     --batch_size 16
     --segment 3.0
-    --val_crop_mode active
+    --val_crop_mode none
+    --val_subsample 0.1
+    --val_subsample_seed 42
     --num_workers 6
     --lr 2e-3
     --dropout 0.1
@@ -82,7 +84,9 @@ MOE_ARGS=(
     --epochs 200
     --batch_size 4
     --segment 3.0
-    --val_crop_mode active
+    --val_crop_mode none
+    --val_subsample 0.1
+    --val_subsample_seed 42
     --num_workers 6
     --lambda_cls 0.0
     --temperature 1.0

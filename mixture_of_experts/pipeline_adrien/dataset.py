@@ -113,6 +113,29 @@ def load_split_records(
     return records
 
 
+def subsample_records_stratified(records: list, fraction: float, seed: int = 42) -> list:
+    """Deterministically subsample `fraction` of records while preserving class balance."""
+    if fraction >= 1.0:
+        return records
+    if fraction <= 0.0:
+        raise ValueError(f"val_subsample must be in (0, 1], got {fraction}")
+
+    by_label = {}
+    for idx, rec in enumerate(records):
+        by_label.setdefault(rec["label"], []).append(idx)
+
+    rng = random.Random(seed)
+    selected_indices = []
+    for label in sorted(by_label.keys()):
+        idxs = list(by_label[label])
+        k = max(1, int(round(len(idxs) * fraction)))
+        rng.shuffle(idxs)
+        selected_indices.extend(idxs[:k])
+
+    selected_indices.sort()
+    return [records[i] for i in selected_indices]
+
+
 class MoEEchoSetDataset(Dataset):
     """Dataset yielding (mixture, sources, delta_f0, label) for joint Router + MoE training."""
 

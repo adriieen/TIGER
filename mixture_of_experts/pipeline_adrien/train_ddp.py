@@ -34,7 +34,7 @@ for p in (str(MOE_ROOT), str(TIGER_ROOT)):
         sys.path.insert(0, p)
 
 from look2hear.losses import PITLossWrapper, pairwise_neg_sisdr
-from dataset import compute_train_thresholds, load_split_records, MoEEchoSetDataset
+from dataset import compute_train_thresholds, load_split_records, MoEEchoSetDataset, subsample_records_stratified
 from model import Joint_MoE_TIGER
 
 
@@ -144,7 +144,20 @@ def main():
     parser.add_argument("--epochs", type=int, default=100)
     parser.add_argument("--batch_size", type=int, default=2, help="Per-GPU batch size (eff = batch_size * world_size)")
     parser.add_argument("--segment", type=float, default=3.0)
-    parser.add_argument("--val_crop_mode", type=str, default="active", choices=["active", "center"])
+    parser.add_argument(
+        "--val_crop_mode",
+        type=str,
+        default="active",
+        choices=["active", "center", "none"],
+        help="Validation crop mode: 'active', 'center', or 'none' (full signal, no crop)",
+    )
+    parser.add_argument(
+        "--val_subsample",
+        type=float,
+        default=1.0,
+        help="Stratified fraction in (0, 1] of validation set to evaluate each epoch",
+    )
+    parser.add_argument("--val_subsample_seed", type=int, default=42)
     parser.add_argument("--num_workers", type=int, default=4)
     parser.add_argument("--patience", type=int, default=8)
     parser.add_argument("--early_stop_patience", type=int, default=20)
@@ -202,8 +215,20 @@ def main():
         print(f"[DDP] world_size={world_size} | batch_size={args.batch_size}/GPU (eff={args.batch_size * world_size})")
         print(f"[Data] Thresholds (st): {[round(x, 2) for x in thresholds]} | Centers (st): {[round(x, 2) for x in centers]}")
 
+    val_records = load_split_records(data_root / "val", parq_root / "egemaps_summary_val.parquet", thresholds, f0_col)
+    if args.val_subsample < 1.0:
+        val_records = subsample_records_stratified(val_records, args.val_subsample, seed=args.val_subsample_seed)
+
+    val_segment = None if args.val_crop_mode == "none" else 3.0
+    val_batch_size = 1 if val_segment is None else args.batch_size
+    if is_main:
+        print(
+            f"[Val] samples={len(val_records)} (subsample={args.val_subsample}) | "
+            f"crop_mode={args.val_crop_mode} | segment={val_segment} | val_bs={val_batch_size}"
+        )
+
     train_ds = MoEEchoSetDataset(load_split_records(data_root / "train", parq_root / "egemaps_summary_train.parquet", thresholds, f0_col), 16000, args.segment, is_train=True)
-    val_ds = MoEEchoSetDataset(load_split_records(data_root / "val", parq_root / "egemaps_summary_val.parquet", thresholds, f0_col), 16000, segment=3.0, is_train=False, crop_mode=args.val_crop_mode)
+    val_ds = MoEEchoSetDataset(val_records, 16000, segment=val_segment, is_train=False, crop_mode=args.val_crop_mode)
     test_ds = MoEEchoSetDataset(load_split_records(data_root / "test", parq_root / "egemaps_summary_test.parquet", thresholds, f0_col), 16000, segment=None, is_train=False)
 
     train_sampler = DistributedSampler(train_ds, num_replicas=world_size, rank=rank, shuffle=True) if dist.is_initialized() else None
@@ -211,7 +236,7 @@ def main():
     test_sampler = DistributedSampler(test_ds, num_replicas=world_size, rank=rank, shuffle=False, drop_last=False) if dist.is_initialized() else None
 
     train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=(train_sampler is None), sampler=train_sampler, num_workers=args.num_workers, pin_memory=True, drop_last=True)
-    val_loader = DataLoader(val_ds, batch_size=args.batch_size, shuffle=False, sampler=val_sampler, num_workers=args.num_workers, pin_memory=True)
+    val_loader = DataLoader(val_ds, batch_size=val_batch_size, shuffle=False, sampler=val_sampler, num_workers=args.num_workers, pin_memory=True)
     test_loader = DataLoader(test_ds, batch_size=1, shuffle=False, sampler=test_sampler, num_workers=args.num_workers, pin_memory=True)
 
     # 2. Model & DDP Wrapper
