@@ -2,10 +2,10 @@
 #SBATCH --job-name=moe-2exp-frozen-router
 #SBATCH --account=pause
 #SBATCH --partition=gpu
-#SBATCH --gpus=rtx3090:4
+#SBATCH --gpus=rtx3090:2
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=32G
-#SBATCH --time=24:00:00
+#SBATCH --time=8:00:00
 #SBATCH --output=/idiap/home/adubois/project_ma1/TIGER/logs/%x_%j.out
 #SBATCH --error=/idiap/home/adubois/project_ma1/TIGER/logs/%x_%j.err
 
@@ -44,15 +44,17 @@ ROUTER_ARGS=(
     --epochs 60
     --batch_size 16
     --segment 3.0
-    --val_crop_mode none
-    --val_subsample 0.1
+    --val_crop_mode active
+    --val_subsample 1.0
     --val_subsample_seed 42
     --num_workers 6
-    --lr 2e-3
-    --dropout 0.1
+    --lr 1e-3
+    --weight_decay 1e-2
+    --dropout 0.2
     --temperature 1.0
-    --patience 10
-    --early_stop_patience 20
+    --crop_freq
+    --scheduler cosine
+    --early_stop_patience 30
 )
 
 if [[ "${NGPUS}" -gt 1 ]]; then
@@ -84,8 +86,8 @@ MOE_ARGS=(
     --epochs 200
     --batch_size 4
     --segment 3.0
-    --val_crop_mode none
-    --val_subsample 0.1
+    --val_crop_mode active
+    --val_subsample 0.25
     --val_subsample_seed 42
     --num_workers 6
     --lambda_cls 0.0

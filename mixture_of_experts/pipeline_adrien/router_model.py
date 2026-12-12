@@ -82,6 +82,8 @@ class DeltaF0Router(nn.Module):
         n_fft: int = 2048,
         win_length: int = 2048,
         hop_length: int = 512,
+        crop_freq: bool = True,
+        freq_bins: int = 384,
         channels: tuple = (8, 16, 32, 64),
         dropout: float = 0.4,
         mode: str = "regression",
@@ -97,6 +99,8 @@ class DeltaF0Router(nn.Module):
         self.n_fft = n_fft
         self.win_length = win_length
         self.hop_length = hop_length
+        self.crop_freq = bool(crop_freq)
+        self.freq_bins = int(freq_bins)
         self.channels = tuple(channels)
         self.mode = mode
         self.temperature = float(temperature)
@@ -184,13 +188,16 @@ class DeltaF0Router(nn.Module):
         M = torch.abs(X) + 1e-6
         S = torch.log(M)
 
+        # Keep [0 Hz, 3000 Hz[ (384 bins for n_fft=2048 @ 16 kHz) when crop_freq=True
+        if self.crop_freq:
+            S = S[:, :self.freq_bins, :]
+
         # Per-utterance CMVN over (F, T)
         mean = S.mean(dim=(-2, -1), keepdim=True)
         std = S.std(dim=(-2, -1), keepdim=True) + 1e-6
         S_norm = (S - mean) / std
 
-
-        return S_norm.unsqueeze(1)  # (B, 1, 1025, T)
+        return S_norm.unsqueeze(1)  # (B, 1, F_crop, T)
 
     def forward(self, waveform: torch.Tensor) -> torch.Tensor:
         """

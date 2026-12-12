@@ -97,11 +97,16 @@ def main():
     parser.add_argument("--val_subsample", type=float, default=1.0)
     parser.add_argument("--val_subsample_seed", type=int, default=42)
     parser.add_argument("--num_workers", type=int, default=6)
-    parser.add_argument("--lr", type=float, default=2e-3)
-    parser.add_argument("--dropout", type=float, default=0.1)
+    parser.add_argument("--lr", type=float, default=1e-3)
+    parser.add_argument("--weight_decay", type=float, default=1e-2)
+    parser.add_argument("--dropout", type=float, default=0.2)
     parser.add_argument("--temperature", type=float, default=1.0)
-    parser.add_argument("--patience", type=int, default=10)
-    parser.add_argument("--early_stop_patience", type=int, default=20)
+    parser.add_argument("--crop_freq", dest="crop_freq", action="store_true", help="Crop spectrogram to [0, 3000 Hz[ (default)")
+    parser.add_argument("--no_crop_freq", dest="crop_freq", action="store_false", help="Use full [0, 8000 Hz[ spectrum")
+    parser.set_defaults(crop_freq=True)
+    parser.add_argument("--scheduler", type=str, default="cosine", choices=["cosine", "plateau"], help="LR scheduler (default: cosine)")
+    parser.add_argument("--patience", type=int, default=10, help="Patience for ReduceLROnPlateau (if --scheduler plateau)")
+    parser.add_argument("--early_stop_patience", type=int, default=25)
     parser.add_argument("--grad_clip", type=float, default=5.0)
     args = parser.parse_args()
 
@@ -134,7 +139,7 @@ def main():
     f0_col = t_info["feature"]
 
     if is_main:
-        print(f"[Router DDP] world_size={world_size} | bs={args.batch_size}/GPU | nb_experts={args.nb_experts}")
+        print(f"[Router DDP] world_size={world_size} | bs={args.batch_size}/GPU | nb_experts={args.nb_experts} | crop_freq={args.crop_freq} | sched={args.scheduler}")
         print(f"[Data] Thresholds (st): {[round(x, 2) for x in thresholds]} | Centers (st): {[round(x, 2) for x in centers]}")
 
     val_records = load_split_records(data_root / "val", parq_root / "egemaps_summary_val.parquet", thresholds, f0_col)
@@ -163,6 +168,7 @@ def main():
     router = DeltaF0Router(
         num_experts=args.nb_experts,
         sample_rate=16000,
+        crop_freq=args.crop_freq,
         channels=(8, 16, 32, 64),
         dropout=args.dropout,
         mode="regression",
@@ -174,9 +180,11 @@ def main():
     ddp_router = DDP(router, device_ids=[local_rank], output_device=local_rank) if dist.is_initialized() else router
     router_raw = ddp_router.module if isinstance(ddp_router, DDP) else ddp_router
 
-    optimizer = torch.optim.AdamW(router_raw.parameters(), lr=args.lr, weight_decay=1e-4)
-    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=args.patience)
-    use_amp = (device.type == "cuda")
+    optimizer = torch.optim.AdamW(router_raw.parameters(), lr=args.lr, weight_decay=args.weight_decay)
+    if args.scheduler == "cosine":
+        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epochs, eta_min=1e-5)
+    else:
+        scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=args.patience)
 
     best_val_mae = float("inf")
     best_val_acc = 0.0
@@ -194,9 +202,8 @@ def main():
             true_df0 = true_df0.to(device, non_blocking=True)
 
             optimizer.zero_grad(set_to_none=True)
-            with torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=use_amp):
-                pred_df0 = ddp_router(mix).squeeze(-1)
-                loss = F.smooth_l1_loss(pred_df0, true_df0)
+            pred_df0 = ddp_router(mix).squeeze(-1)
+            loss = F.smooth_l1_loss(pred_df0, true_df0)
 
             loss.backward()
             torch.nn.utils.clip_grad_norm_(ddp_router.parameters(), args.grad_clip)
@@ -207,9 +214,15 @@ def main():
 
         sum_loss, n_batches = reduce_sums([sum_loss, n_batches], device)
         val_metrics = evaluate_router(router_raw, val_loader, device)
-        scheduler.step(val_metrics["mae"])
+        if args.scheduler == "cosine":
+            scheduler.step()
+        else:
+            scheduler.step(val_metrics["mae"])
 
-        if val_metrics["mae"] < best_val_mae:
+        improved = (val_metrics["acc"] > best_val_acc) or (
+            abs(val_metrics["acc"] - best_val_acc) < 1e-6 and val_metrics["mae"] < best_val_mae
+        )
+        if improved:
             best_val_mae = val_metrics["mae"]
             best_val_acc = val_metrics["acc"]
             no_improve = 0
