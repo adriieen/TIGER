@@ -1,4 +1,4 @@
-# Job: 3922621 | Host: hgnj05 | GPUs: 2 | Date: Sat 12 Dec 13:40:24 CET 2026
+# Job: 3925927 | Host: hgni02 | GPUs: 2 | Date: Sun 13 Dec 00:54:15 CET 2026
     --nb_experts
     2
     --expert_init_ckpt
@@ -15,9 +15,9 @@
     --segment
     3.0
     --val_crop_mode
-    none
+    active
     --val_subsample
-    0.1
+    0.25
     --val_subsample_seed
     42
     --num_workers
