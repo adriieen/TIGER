@@ -41,6 +41,8 @@ class Joint_MoE_TIGER(nn.Module):
         router_dropout: float = 0.1,
         num_experts: int = 5,
         freeze_router: bool = False,
+        router_crop_freq: bool = True,
+        router_freq_bins: int = 384,
     ):
         super().__init__()
         self.num_experts = num_experts
@@ -56,6 +58,8 @@ class Joint_MoE_TIGER(nn.Module):
             thresholds=thresholds_semitones,
             centers=centers_semitones, # centers can be set to None, and then they are computed back by the router, but thresholds cannot be None
             temperature=temperature,
+            crop_freq=router_crop_freq,
+            freq_bins=router_freq_bins,
         )
 
         # `num_experts` TIGER Tiny Specialists

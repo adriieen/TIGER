@@ -1,0 +1,5 @@
+moe_ckpt_source=/users/eleves-a/2023/adrien.dubois/4A/project_ma1/X_training/MoE/pipeline_adrien/2_experts/frequency_cropping_and_cosineannealing/temporal_tiny300_frozen_router/moe_2experts_T0.1/best.pt
+moe_run_dir=/users/eleves-a/2023/adrien.dubois/4A/project_ma1/X_training/MoE/pipeline_adrien/2_experts/frequency_cropping_and_cosineannealing/temporal_tiny300_frozen_router/moe_2experts_T0.1
+baseline_source=/users/eleves-a/2023/adrien.dubois/4A/project_ma1/X_training/MoE/pipeline_adrien/2_experts/frequency_cropping_and_cosineannealing/temporal_tiny300_frozen_router/baseline_tiny_300ep/best_model.pth
+router_source=/users/eleves-a/2023/adrien.dubois/4A/project_ma1/TIGER/mixture_of_experts/pipeline_adrien/checkpoints/2_experts_frozen_router/router_2bins/best_router.pt
+notes=temporal_master (6 GPUs), T=0.1, freeze_router=True, lr_experts=1e-4, best_ep=74, val_sisdri=14.63 dB, test_sisdri=13.78 dB

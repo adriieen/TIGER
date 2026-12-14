@@ -1,0 +1,3 @@
+moe_ckpt_source=/users/eleves-a/2023/adrien.dubois/4A/project_ma1/X_training/MoE/pipeline_adrien/2_experts/lambda_cls_5e-1/best.pt
+expert_init_ckpt=/users/eleves-a/2023/adrien.dubois/4A/project_ma1/X_training/MOE_x_training/baseline_tiny/epoch=490.ckpt
+notes=X 6 GPUs | lr_router=2e-3, lr_experts=1e-4, lambda_cls=5e-1, crop_freq=False, best_ep=69, val_sisdri=14.27 dB (none, 10%), best_acc=81.4%

@@ -1,0 +1,3 @@
+router_ckpt_source=/users/eleves-a/2023/adrien.dubois/4A/project_ma1/TIGER/mixture_of_experts/pipeline_adrien/checkpoints/2_experts_frozen_router/router_2bins/best_router.pt
+router_run_dir=/users/eleves-a/2023/adrien.dubois/4A/project_ma1/TIGER/mixture_of_experts/pipeline_adrien/checkpoints/2_experts_frozen_router/router_2bins
+notes=DeltaF0Router (2 bins), crop_freq=True (freq_bins=384), cosine scheduler, float32, best_val_acc=79.58% @ ep 35, test_acc=82.2%

@@ -1,0 +1,3 @@
+moe_ckpt_source=/users/eleves-a/2023/adrien.dubois/4A/project_ma1/TIGER/mixture_of_experts/pipeline_adrien/checkpoints/2_experts_v1/moe_tiny_2experts_from_490ep/best.pt
+expert_init_ckpt=/users/eleves-a/2023/adrien.dubois/4A/project_ma1/TIGER/trained_models/TIGER-EchoSet_cleaned_small-tiny-500ep/epoch=490.ckpt
+notes=Idiap 2_experts_v1 | lr_router=2e-3, lr_experts=2e-4, lambda_cls=3.0, crop_freq=False, best_ep=67, test_sisdri=13.50 dB, route_acc=78.15%

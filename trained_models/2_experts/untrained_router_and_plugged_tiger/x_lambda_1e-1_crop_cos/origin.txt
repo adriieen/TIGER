@@ -1,0 +1,3 @@
+moe_ckpt_source=/users/eleves-a/2023/adrien.dubois/4A/project_ma1/X_training/MoE/pipeline_adrien/2_experts/frequency_cropping_and_cosineannealing/lambda_cls_1e-1/best.pt
+expert_init_ckpt=/users/eleves-a/2023/adrien.dubois/4A/project_ma1/X_training/MOE_x_training/baseline_tiny/epoch=490.ckpt
+notes=X 6 GPUs | router cosine lr=1e-3 crop_freq=True (384 bins), experts plateau lr=1e-4, lambda_cls=1e-1, best_ep=117, val_sisdri=14.29 dB (none, 10%), best_acc=81.0%

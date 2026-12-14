@@ -159,14 +159,23 @@ def load_model(ckpt_path: Path, model_type: str, nb_experts: int, thresholds: li
 
     if model_type == "moe":
         k_exp = nb_experts if nb_experts is not None else infer_num_experts_from_sd(sd)
+        ckpt_args = pkg.get("args", {}) if isinstance(pkg, dict) else {}
+        if "crop_freq" in ckpt_args:
+            crop_freq = bool(ckpt_args["crop_freq"])
+        else:
+            crop_freq = bool(ckpt_args.get("router_init_ckpt"))
+        freq_bins = int(ckpt_args.get("freq_bins", 384))
         model = Joint_MoE_TIGER(
             centers_semitones=centers,
             thresholds_semitones=thresholds,
             temperature=temperature,
             num_experts=k_exp,
+            router_crop_freq=crop_freq,
+            router_freq_bins=freq_bins,
         )
         model.load_state_dict(sd, strict=True)
         model.to(device).eval()
+        print(f"[Load MoE] crop_freq={crop_freq} (freq_bins={freq_bins})")
         return model, "moe", k_exp
 
     # Standalone TIGER
@@ -215,7 +224,7 @@ def evaluate(args):
     nb_experts = args.nb_experts
     if eff_type == "moe" and nb_experts is None:
         nb_experts = infer_num_experts_from_sd(sd_meta)
-    elif eff_type == "tiger":
+    elif eff_type == "tiger" and nb_experts is None:
         nb_experts = 5  # only used to display quintile breakdown
 
     t_info = compute_train_thresholds(
