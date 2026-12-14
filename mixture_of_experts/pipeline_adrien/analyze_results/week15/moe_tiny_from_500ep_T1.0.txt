@@ -1,0 +1,15 @@
+========================================================================
+Checkpoint : /idiap/home/adubois/project_ma1/TIGER/trained_models/2_experts/pretrained_router_and_plugged_tiger/full_from_500ep/best.pt
+Model type : moe (experts=2) | Device: cuda
+Split      : test (2650 pairs) | Segment: full (None)
+------------------------------------------------------------------------
+  Raw Est SI-SDR : 13.4400 dB
+  Raw Mix SI-SDR :  0.0001 dB
+  SI-SDRi        : 13.4399 dB  (std=7.3797 dB, var=54.4602 dB^2)
+  Delta F0 MAE   :  1.9843 st
+  Routing Acc    :  82.23 %
+------------------------------------------------------------------------
+  Breakdown by true Delta F0 bin:
+    Bin 0 (n=1330) | Est= 11.95 dB | Mix= -0.00 dB | SI-SDRi= 11.95 dB (std=7.12, var=50.67)
+    Bin 1 (n=1320) | Est= 14.94 dB | Mix=  0.00 dB | SI-SDRi= 14.94 dB (std=7.33, var=53.80)
+========================================================================

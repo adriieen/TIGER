@@ -1,0 +1,16 @@
+========================================================================
+Checkpoint : /idiap/home/adubois/project_ma1/TIGER/trained_models/2_experts/pretrained_router_and_plugged_tiger/full_from_150ep/baseline_tiny_150ep_best_model.pth
+Model type : tiger (experts=1) | Device: cuda
+Split      : test (2650 pairs) | Segment: full (None)
+------------------------------------------------------------------------
+  Raw Est SI-SDR : 11.2651 dB
+  Raw Mix SI-SDR :  0.0001 dB
+  SI-SDRi        : 11.2651 dB  (std=6.7997 dB, var=46.2361 dB^2)
+------------------------------------------------------------------------
+  Breakdown by true Delta F0 bin:
+    Bin 0 (n= 550) | Est=  9.32 dB | Mix= -0.00 dB | SI-SDRi=  9.32 dB (std=6.94, var=48.23)
+    Bin 1 (n= 526) | Est=  9.39 dB | Mix= -0.00 dB | SI-SDRi=  9.39 dB (std=6.42, var=41.20)
+    Bin 2 (n= 524) | Est= 10.67 dB | Mix=  0.00 dB | SI-SDRi= 10.67 dB (std=6.24, var=38.96)
+    Bin 3 (n= 522) | Est= 12.87 dB | Mix=  0.00 dB | SI-SDRi= 12.87 dB (std=6.82, var=46.53)
+    Bin 4 (n= 528) | Est= 14.16 dB | Mix=  0.00 dB | SI-SDRi= 14.16 dB (std=6.12, var=37.47)
+========================================================================

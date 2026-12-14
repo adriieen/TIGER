@@ -343,7 +343,7 @@ def main():
     parser.add_argument("--ckpt", type=str, required=True, help="Path to .pt (MoE) or .ckpt/.pth (standalone TIGER)")
     parser.add_argument("--model_type", type=str, default="auto", choices=["auto", "moe", "tiger"])
     parser.add_argument("--nb_experts", type=int, default=None, help="Override number of experts (auto-detected for MoE)")
-    parser.add_argument("--split", type=str, default="val", choices=["val", "test"])
+    parser.add_argument("--split", type=str, default="test", choices=["val", "test"])
     parser.add_argument("--segment", type=str, default="none", help="Segment length in seconds (e.g. '3.0') or 'none' for full")
     parser.add_argument("--crop_mode", type=str, default="center", choices=["center", "active"], help="Crop strategy when segment is set")
     parser.add_argument("--batch_size", type=int, default=4)
