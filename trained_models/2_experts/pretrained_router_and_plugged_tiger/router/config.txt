@@ -1,0 +1,26 @@
+# ==============================================================================
+# CENTRALIZED MODEL CONFIG — Pretrained DeltaF0Router (2 bins)
+# ==============================================================================
+SAVE_DIR=/users/eleves-a/2023/adrien.dubois/4A/project_ma1/TIGER/mixture_of_experts/pipeline_adrien/checkpoints/2_experts_frozen_router/router_2bins
+SCRIPT=/idiap/home/adubois/project_ma1/TIGER/mixture_of_experts/pipeline_adrien/train_router_2bins.py
+ARCH=DeltaF0Router (channels=(8,16,32,64), GroupNorm, mode=regression, dropout=0.2)
+STFT=fs=16000, n_fft=2048, win=2048, hop=512, crop_freq=True, freq_bins=384 ([0, 3 kHz[), per-utt CMVN
+
+NB_EXPERTS=2
+THRESHOLDS_SEMITONES=[5.216631]
+CENTERS_SEMITONES=[2.296005, 9.103912]
+TEMPERATURE=1.0
+
+EPOCHS=60 (best=35)
+BATCH_SIZE=16/GPU
+SEGMENT=3.0s
+VAL_CROP_MODE=active
+VAL_SUBSAMPLE=1.0 (seed=42)
+OPTIMIZER=AdamW (lr=1e-3, weight_decay=1e-2)
+SCHEDULER=CosineAnnealingLR (T_max=60, eta_min=1e-5)
+EARLY_STOP_PATIENCE=30
+GRAD_CLIP=5.0
+PRECISION=float32
+
+BEST_VAL_ACC=79.58% | BEST_VAL_MAE=2.2408 st (ep 35)
+TEST_ACC=82.2% | TEST_MAE=1.99 st

@@ -29,7 +29,7 @@ NB_EXPERTS=2
 INIT_CKPT="/idiap/home/adubois/project_ma1/TIGER/trained_models/TIGER-EchoSet_cleaned_small-tiny-500ep/epoch=490.ckpt"
 EXP_ROOT="${BASE_DIR}/checkpoints/2_experts_frozen_router"
 ROUTER_DIR="${EXP_ROOT}/router_2bins"
-MOE_DIR="${EXP_ROOT}/moe_tiny_2experts_frozen_router"
+MOE_DIR="${EXP_ROOT}/2_experts_frozen_router_unified_config"
 
 NGPUS=$(nvidia-smi -L 2>/dev/null | wc -l || echo 1)
 
@@ -84,14 +84,14 @@ MOE_ARGS=(
     --freeze_router
     --save_dir "${MOE_DIR}"
     --epochs 200
-    --batch_size 4
+    --batch_size 6
     --segment 3.0
-    --val_crop_mode active
-    --val_subsample 0.25
+    --val_crop_mode none
+    --val_subsample 0.1
     --val_subsample_seed 42
     --num_workers 6
     --lambda_cls 0.0
-    --temperature 1.0
+    --temperature 0.1
     --lr_router 0.0
     --lr_experts 1e-4
     --patience 15

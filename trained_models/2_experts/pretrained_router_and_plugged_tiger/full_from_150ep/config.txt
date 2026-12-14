@@ -1,0 +1,25 @@
+# ==============================================================================
+# CENTRALIZED MODEL CONFIG — full_from_150ep (Baseline 150ep + Frozen Router + MoE)
+# ==============================================================================
+[BASELINE_TIGER_TINY]
+EXP_DIR=/users/eleves-a/2023/adrien.dubois/4A/project_ma1/X_training/MoE/pipeline_adrien/2_experts/frequency_cropping_and_cosineannealing/bugatti_tiny150_frozen_router/baseline_tiny_150ep
+NNODES=6 | NPROC_PER_NODE=1 | MASTER=bugatti (129.104.252.65:29540)
+ARCH=TIGER (out=24, in=64, blocks=4, depth=5, win=640, stride=160, split=low_frequency_narrow_split)
+EPOCHS=150 | BATCH_SIZE=3 (eff=18) | TRAIN_SEG=3.0s | VAL_SEG=full 6.0s | LIMIT_VAL_BATCHES=0.1
+OPTIMIZER=Adam | LR=1e-3 | WD=0 | SCHEDULER=ReduceLROnPlateau (factor=0.5, patience=25) | PRECISION=bf16-mixed
+TEST_SISDRI=11.2651 dB
+
+[PRETRAINED_ROUTER_2BINS]
+SRC=/users/eleves-a/2023/adrien.dubois/4A/project_ma1/TIGER/mixture_of_experts/pipeline_adrien/checkpoints/2_experts_frozen_router/router_2bins/best_router.pt
+ARCH=DeltaF0Router (channels=(8,16,32,64), GroupNorm, dropout=0.2, crop_freq=True, freq_bins=384)
+EPOCHS=60 (best=35) | BS=16/GPU | LR=1e-3 | WD=1e-2 | SCHEDULER=CosineAnnealingLR (eta_min=1e-5) | PRECISION=float32
+VAL_CROP_MODE=active | VAL_SUBSAMPLE=1.0 | BEST_VAL_ACC=79.58% | BEST_VAL_MAE=2.241 st
+
+[MOE_FINETUNING]
+SAVE_DIR=/users/eleves-a/2023/adrien.dubois/4A/project_ma1/X_training/MoE/pipeline_adrien/2_experts/frequency_cropping_and_cosineannealing/bugatti_tiny150_frozen_router/moe_2experts_T0.1
+NNODES=6 | NPROC_PER_NODE=1 | MASTER=bugatti (129.104.252.65:29541)
+NB_EXPERTS=2 | FREEZE_ROUTER=True | CROP_FREQ=True | FREQ_BINS=384 | TEMPERATURE=0.1 | LAMBDA_CLS=0.0
+EPOCHS=200 (best=41, stopped=91) | BATCH_SIZE=2 (eff=12) | SEGMENT=3.0s
+VAL_CROP_MODE=none (full 6.0s) | VAL_SUBSAMPLE=0.1 (seed=42)
+LR_ROUTER=0.0 | LR_EXPERTS=1e-4 | OPTIMIZER=AdamW (wd=1e-4) | SCHEDULER=ReduceLROnPlateau (factor=0.5, patience=15) | EARLY_STOP=50
+BEST_VAL_SISDRI=13.09 dB | TEST_SISDRI=12.21 dB | TEST_ROUTE_ACC=82.2%
