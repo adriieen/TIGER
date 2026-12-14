@@ -1,4 +1,4 @@
-# Job: 3925927 | Host: hgni02 | GPUs: 2 | Date: Sun 13 Dec 00:54:15 CET 2026
+# Job: 3928685 | Host: hgni02 | GPUs: 2 | Date: Sun 13 Dec 20:15:26 CET 2026
     --nb_experts
     2
     --expert_init_ckpt
