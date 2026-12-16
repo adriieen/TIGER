@@ -1,0 +1,28 @@
+RUN_NAME=moe_2experts_lr_5e-4 (from 500ep)
+SAVE_DIR=/users/eleves-a/2023/adrien.dubois/4A/project_ma1/X_training/MoE/pipeline_adrien/2_experts/frequency_cropping_and_cosineannealing/tiny500_frozen_router/moe_2experts_lr_5e-4
+EXPERT_INIT_CKPT=/users/eleves-a/2023/adrien.dubois/4A/project_ma1/TIGER/trained_models/TIGER-EchoSet_cleaned_small-tiny-500ep/best_model.pth
+ROUTER_INIT_CKPT=/users/eleves-a/2023/adrien.dubois/4A/project_ma1/TIGER/mixture_of_experts/pipeline_adrien/checkpoints/2_experts_frozen_router/router_2bins/best_router.pt
+
+NNODES=6
+NPROC_PER_NODE=1
+MASTER_ADDR=129.104.252.82 (rolls)
+MASTER_PORT=29560
+
+NB_EXPERTS=2
+FREEZE_ROUTER=True
+CROP_FREQ=True
+FREQ_BINS=384
+TEMPERATURE=0.1
+LAMBDA_CLS=0.0
+EPOCHS=200
+BATCH_SIZE=2 (eff=12)
+SEGMENT=3.0
+VAL_CROP_MODE=none
+VAL_SUBSAMPLE=0.1
+VAL_SUBSAMPLE_SEED=42
+NUM_WORKERS=4
+LR_ROUTER=0.0
+LR_EXPERTS=5e-4
+PATIENCE=15
+SAVE_EVERY_N_EPOCHS=5
+EARLY_STOP_PATIENCE=50

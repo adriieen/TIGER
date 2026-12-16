@@ -1,0 +1,11 @@
+Source MoE checkpoint:
+/users/eleves-a/2023/adrien.dubois/4A/project_ma1/X_training/MoE/pipeline_adrien/2_experts/frequency_cropping_and_cosineannealing/tiny500_frozen_router/moe_2experts_lr_5e-4/best.pt
+
+Source directory:
+/users/eleves-a/2023/adrien.dubois/4A/project_ma1/X_training/MoE/pipeline_adrien/2_experts/frequency_cropping_and_cosineannealing/tiny500_frozen_router/moe_2experts_lr_5e-4
+
+Baseline init (500 ep):
+/users/eleves-a/2023/adrien.dubois/4A/project_ma1/TIGER/trained_models/TIGER-EchoSet_cleaned_small-tiny-500ep/best_model.pth
+
+Frozen router:
+/users/eleves-a/2023/adrien.dubois/4A/project_ma1/TIGER/mixture_of_experts/pipeline_adrien/checkpoints/2_experts_frozen_router/router_2bins/best_router.pt

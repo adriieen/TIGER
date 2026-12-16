@@ -1,31 +1,43 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Sequential Test Evaluation on Idiap -> saves one .txt console log per model
+# Sequential Test + Expert Specialization + Oracle Evaluation on Idiap (1 GPU)
 # Usage:
 #   bash /idiap/home/adubois/project_ma1/TIGER/mixture_of_experts/pipeline_adrien/analyze_results/week15/eval_week15.sh
 # ==============================================================================
 set -eo pipefail
 
-OUT_DIR="/idiap/home/adubois/project_ma1/TIGER/mixture_of_experts/pipeline_adrien/analyze_results/week15"
-EVAL_PY="/idiap/home/adubois/project_ma1/TIGER/mixture_of_experts/pipeline_adrien/eval_model.py"
-MODELS="/idiap/home/adubois/project_ma1/TIGER/trained_models/2_experts/pretrained_router_and_plugged_tiger"
+WEEK15_DIR="/idiap/home/adubois/project_ma1/TIGER/mixture_of_experts/pipeline_adrien/analyze_results/week15"
+MOE_OUT="${WEEK15_DIR}/MoE_on_test_set"
+CUR_OUT="${WEEK15_DIR}/curriculum"
+SPEC_OUT="${WEEK15_DIR}/experts_specialization_study"
+
+PIPE_DIR="/idiap/home/adubois/project_ma1/TIGER/mixture_of_experts/pipeline_adrien"
+EVAL_PY="${PIPE_DIR}/eval_model.py"
+SPEC_PY="${PIPE_DIR}/eval_experts_specialization.py"
+
+MOE_MODELS="/idiap/home/adubois/project_ma1/TIGER/trained_models/2_experts/pretrained_router_and_plugged_tiger"
+CUR_MODELS="/idiap/home/adubois/project_ma1/TIGER/trained_models/2_experts/post-training-with-low_DF0/from_300_ep"
 
 PYTHON="/idiap/temp/adubois/miniconda3/envs/tiger/bin/python"
 if [[ ! -x "${PYTHON}" ]]; then
     PYTHON="python"
 fi
 
-mkdir -p "${OUT_DIR}"
+mkdir -p "${MOE_OUT}" "${CUR_OUT}" "${SPEC_OUT}"
 
-run_eval() {
-    local name="$1"
-    local ckpt="$2"
-    shift 2
-    local out_txt="${OUT_DIR}/${name}.txt"
-
+run_test_eval() {
+    local out_dir="$1"
+    local name="$2"
+    local ckpt="$3"
+    shift 3
+    if [[ ! -f "${ckpt}" ]]; then
+        echo "[WARN] Checkpoint introuvable, skip: ${ckpt}"
+        return 0
+    fi
+    local out_txt="${out_dir}/${name}.txt"
     echo ""
     echo "======================================================================"
-    echo "  [Eval] ${name} -> ${out_txt}"
+    echo "  [Test Eval] ${name} -> ${out_txt}"
     echo "======================================================================"
     "${PYTHON}" "${EVAL_PY}" \
         --ckpt "${ckpt}" \
@@ -34,11 +46,42 @@ run_eval() {
         "$@" | tee "${out_txt}"
 }
 
-run_eval "moe_tiny_from_150ep_T0.1" "${MODELS}/full_from_150ep/best.pt" --temperature 0.1
-run_eval "moe_tiny_from_300ep_T0.1" "${MODELS}/full_from_300ep/best.pt" --temperature 0.1
-run_eval "moe_tiny_from_500ep_T1.0" "${MODELS}/full_from_500ep/best.pt" --temperature 1.0
-run_eval "baseline_tiny_300ep"      "${MODELS}/full_from_300ep/baseline_tiny_300ep_best_model.pth" --nb_experts 2
-run_eval "baseline_tiny_500ep"      "${MODELS}/full_from_500ep/baseline_tiny_500ep_best_model.pth" --nb_experts 2
+run_spec_eval() {
+    local name="$1"
+    local ckpt="$2"
+    shift 2
+    if [[ ! -f "${ckpt}" ]]; then
+        echo "[WARN] Checkpoint introuvable, skip spec+oracle: ${ckpt}"
+        return 0
+    fi
+    echo ""
+    echo "======================================================================"
+    echo "  [Spec + Oracle] ${name} -> ${SPEC_OUT}"
+    echo "======================================================================"
+    "${PYTHON}" "${SPEC_PY}" \
+        --ckpt "${ckpt}" \
+        --name "${name}" \
+        --out_dir "${SPEC_OUT}" \
+        "$@"
+}
+
+# ------------------------------------------------------------------------------
+# 1. Evaluations sur le test set (MoE_on_test_set/ et curriculum/)
+# ------------------------------------------------------------------------------
+run_test_eval "${MOE_OUT}" "moe_tiny_from_300ep_lr_5e-4" "${MOE_MODELS}/full_from_300ep/lr_5e-4/best.pt" --temperature 0.1
+run_test_eval "${MOE_OUT}" "moe_tiny_from_500ep_lr_1e-4" "${MOE_MODELS}/full_from_500ep/lr_1e-4/best.pt" --temperature 0.1
+run_test_eval "${MOE_OUT}" "moe_tiny_from_500ep_lr_5e-4" "${MOE_MODELS}/full_from_500ep/lr_5e-4/best.pt" --temperature 0.1
+
+run_test_eval "${CUR_OUT}" "curriculum_300ep_lr_5e-4" "${CUR_MODELS}/lr_5e-4/best_model.pth" --nb_experts 2
+run_test_eval "${CUR_OUT}" "curriculum_300ep_lr_1e-3" "${CUR_MODELS}/lr_1e-3/best_model.pth" --nb_experts 2
+
+# ------------------------------------------------------------------------------
+# 2. Spécialisation individuelle des experts + Oracle Routing (experts_specialization_study/)
+# ------------------------------------------------------------------------------
+run_spec_eval "moe_tiny_from_300ep_lr_5e-4" "${MOE_MODELS}/full_from_300ep/lr_5e-4/best.pt" --temperature 0.1
+run_spec_eval "moe_tiny_from_500ep_lr_1e-4" "${MOE_MODELS}/full_from_500ep/lr_1e-4/best.pt" --temperature 0.1
+run_spec_eval "moe_tiny_from_500ep_lr_5e-4" "${MOE_MODELS}/full_from_500ep/lr_5e-4/best.pt" --temperature 0.1
+run_spec_eval "moe_tiny_from_150ep_lr_1e-4" "${MOE_MODELS}/full_from_150ep/best.pt"          --temperature 0.1
 
 echo ""
-echo "✅ Toutes les évaluations week15 sont terminées dans ${OUT_DIR}"
+echo "✅ Toutes les évaluations week15 (test + spécialisation + oracle) sont terminées."

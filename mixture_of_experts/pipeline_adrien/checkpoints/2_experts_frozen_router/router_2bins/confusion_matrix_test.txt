@@ -1,0 +1,11 @@
+====================================================================
+Router Confusion Matrix (test, n=2650)
+Checkpoint  : /users/eleves-a/2023/adrien.dubois/4A/project_ma1/TIGER/mixture_of_experts/pipeline_adrien/checkpoints/2_experts_frozen_router/router_2bins/best_router.pt
+Threshold   : [5.2166] st | crop_freq=True (384 bins)
+Accuracy    : 82.15% (2177/2650)
+Delta F0 MAE: 1.9846 st
+--------------------------------------------------------------------
+Confusion Matrix (rows=True, cols=Pred):
+  True 0 (n=1330): Pred 0: 1122 ( 84.4%) | Pred 1:  208 ( 15.6%)
+  True 1 (n=1320): Pred 0:  265 ( 20.1%) | Pred 1: 1055 ( 79.9%)
+====================================================================
