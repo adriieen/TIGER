@@ -1,0 +1,8 @@
+Source checkpoint:
+/users/eleves-a/2023/adrien.dubois/4A/project_ma1/X_training/MoE/pipeline_adrien/2_experts/curriculum_control_from_300ep/lr_1e-3/output/best_model.pth
+
+Source directory:
+/users/eleves-a/2023/adrien.dubois/4A/project_ma1/X_training/MoE/pipeline_adrien/2_experts/curriculum_control_from_300ep/lr_1e-3/output
+
+Baseline init (300 ep):
+/users/eleves-a/2023/adrien.dubois/4A/project_ma1/X_training/MoE/pipeline_adrien/2_experts/frequency_cropping_and_cosineannealing/temporal_tiny300_frozen_router/baseline_tiny_300ep/best_model.pth

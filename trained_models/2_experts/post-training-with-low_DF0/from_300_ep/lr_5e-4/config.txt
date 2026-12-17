@@ -1,0 +1,15 @@
+RUN_NAME=curriculum_control_bin0_lr_5e-4 (from 300ep)
+SAVE_DIR=/users/eleves-a/2023/adrien.dubois/4A/project_ma1/X_training/MoE/pipeline_adrien/2_experts/curriculum_control_from_300ep/lr_5e-4/output
+INIT_CKPT=/users/eleves-a/2023/adrien.dubois/4A/project_ma1/X_training/MoE/pipeline_adrien/2_experts/frequency_cropping_and_cosineannealing/temporal_tiny300_frozen_router/baseline_tiny_300ep/best_model.pth
+TRAIN_SUBSET=Bin 0 only (Delta F0 < train median ~5.22 st)
+VAL_SUBSET=All bins (10% stratified, 6s full segments)
+NNODES=6
+NPROC_PER_NODE=1
+MASTER_ADDR=129.104.252.65
+MASTER_PORT=29571
+EPOCHS=200
+BATCH_SIZE=2 (eff=12)
+SEGMENT=3.0
+LR=5e-4
+PATIENCE=15
+EARLY_STOP_PATIENCE=50

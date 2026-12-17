@@ -35,6 +35,10 @@ run_test_eval() {
         return 0
     fi
     local out_txt="${out_dir}/${name}.txt"
+    if [[ -s "${out_txt}" ]]; then
+        echo "[Skip] Déjà évalué : ${out_txt}"
+        return 0
+    fi
     echo ""
     echo "======================================================================"
     echo "  [Test Eval] ${name} -> ${out_txt}"
@@ -52,6 +56,10 @@ run_spec_eval() {
     shift 2
     if [[ ! -f "${ckpt}" ]]; then
         echo "[WARN] Checkpoint introuvable, skip spec+oracle: ${ckpt}"
+        return 0
+    fi
+    if [[ -s "${SPEC_OUT}/${name}_specialization.txt" && -s "${SPEC_OUT}/${name}_oracle.txt" ]]; then
+        echo "[Skip] Déjà évalué (spec+oracle) : ${name}"
         return 0
     fi
     echo ""
