@@ -1,0 +1,30 @@
+{
+  "meta": {
+    "name": "moe_tiny_from_500ep_lr_1e-4",
+    "ckpt": "/idiap/home/adubois/project_ma1/TIGER/trained_models/2_experts/pretrained_router_and_plugged_tiger/full_from_500ep/lr_1e-4/best.pt",
+    "nb_experts": 2,
+    "crop_freq": true,
+    "freq_bins": 384,
+    "temperature": 0.1,
+    "n_test": 2650
+  },
+  "routing_acc_pct": 82.22641509433963,
+  "df0_mae_st": 1.9843403344784143,
+  "router_sisdri": 13.487062387569315,
+  "oracle_sisdri": 13.482808319478085,
+  "routing_gap_db": -0.004254068091229968,
+  "bins": {
+    "0": {
+      "n": 1330,
+      "router_sisdri": 12.026118599392186,
+      "oracle_sisdri": 12.072507805448495,
+      "gap_db": 0.04638920605630936
+    },
+    "1": {
+      "n": 1320,
+      "router_sisdri": 14.959073931717484,
+      "oracle_sisdri": 14.90379292831093,
+      "gap_db": -0.05528100340655406
+    }
+  }
+}

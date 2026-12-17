@@ -1,0 +1,12 @@
+============================================================================
+INDIVIDUAL EXPERT SPECIALIZATION MATRIX (moe_tiny_from_500ep_lr_5e-4)
+Checkpoint   : /idiap/home/adubois/project_ma1/TIGER/trained_models/2_experts/pretrained_router_and_plugged_tiger/full_from_500ep/lr_5e-4/best.pt
+Test samples : 2650 | Experts: 2
+----------------------------------------------------------------------------
+  Expert 0 alone | Overall=13.5196 dB | Bin 0= 12.24 dB | Bin 1= 14.81 dB
+  Expert 1 alone | Overall=13.0574 dB | Bin 0= 11.07 dB | Bin 1= 15.06 dB
+----------------------------------------------------------------------------
+  Specialization Check (Diagonal Advantage):
+    On Bin 0 (low  Delta F0): Expert 0 - Expert 1 = +1.172 dB
+    On Bin 1 (high Delta F0): Expert 1 - Expert 0 = +0.253 dB
+============================================================================

@@ -1,0 +1,15 @@
+[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 10, 10, 10, 10, 10, 10, 10, 10, 20, 20, 20, 20, 20, 20, 20, 20, 1]
+Evaluating tiger on test (2650 pairs, bs=1, device=cuda, bf16=True)...
+========================================================================
+Checkpoint : /idiap/home/adubois/project_ma1/TIGER/trained_models/2_experts/post-training-with-low_DF0/from_300_ep/lr_1e-3/best_model.pth
+Model type : tiger (experts=1) | Device: cuda
+Split      : test (2650 pairs) | Segment: full (None)
+------------------------------------------------------------------------
+  Raw Est SI-SDR : 13.7601 dB
+  Raw Mix SI-SDR :  0.0001 dB
+  SI-SDRi        : 13.7600 dB  (std=6.4939 dB, var=42.1710 dB^2)
+------------------------------------------------------------------------
+  Breakdown by true Delta F0 bin:
+    Bin 0 (n=1330) | Est= 12.66 dB | Mix= -0.00 dB | SI-SDRi= 12.67 dB (std=6.38, var=40.69)
+    Bin 1 (n=1320) | Est= 14.86 dB | Mix=  0.00 dB | SI-SDRi= 14.86 dB (std=6.42, var=41.25)
+========================================================================

@@ -1,0 +1,14 @@
+============================================================================
+ORACLE ROUTING ANALYSIS (moe_tiny_from_150ep_lr_1e-4)
+Checkpoint   : /idiap/home/adubois/project_ma1/TIGER/trained_models/2_experts/pretrained_router_and_plugged_tiger/full_from_150ep/best.pt
+Router cfg   : crop_freq=True (bins=384), T=0.1
+Test samples : 2650 | Routing Acc: 82.23% | Delta F0 MAE: 1.9843 st
+----------------------------------------------------------------------------
+  Real Router SI-SDRi : 12.2182 dB (std=7.0742)
+  Oracle      SI-SDRi : 12.2530 dB (std=7.0737)
+  Routing Loss (Gap)  : +0.0348 dB  (Oracle - Router)
+----------------------------------------------------------------------------
+  Per-Bin Breakdown:
+    Bin 0 (n=1330) | Router= 10.56 dB | Oracle= 10.64 dB | Gap=+0.074 dB
+    Bin 1 (n=1320) | Router= 13.88 dB | Oracle= 13.88 dB | Gap=-0.005 dB
+============================================================================
